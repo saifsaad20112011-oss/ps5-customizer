@@ -1,0 +1,58 @@
+name: Build PS5 ELF
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract ZIP and Patch
+        run: |
+          unzip -q -o ps5-customizer.zip
+          if [ -d ps5-customizer ]; then
+            cp -r ps5-customizer/. . 2>/dev/null || true
+          fi
+          sed -i '1i #include <sys/socket.h>' payload/src/main.c
+          sed -i '1i #include <sys/socket.h>' payload/src/api.c
+          sed -i '1i #include <stdint.h>' payload/src/modules/avatars.c
+          sed -i '1i #include <stdlib.h>' payload/src/modules/avatars.c
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 wget unzip curl
+
+      - name: Get SDK
+        run: |
+          wget -q https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip -O /tmp/sdk.zip
+          sudo unzip -q -o /tmp/sdk.zip -d /opt
+          if [ -f /opt/ps5-payload-sdk/toolchain/prospero.mk ]; then
+            echo "PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk" >> $GITHUB_ENV
+          else
+            D=$(find /opt -name prospero.mk | head -n1 | xargs dirname | xargs dirname)
+            echo "PS5_PAYLOAD_SDK=$D" >> $GITHUB_ENV
+          fi
+
+      - name: Get libs
+        working-directory: payload
+        run: |
+          mkdir -p third_party/sqlite3 third_party/stb
+          curl -sL https://sqlite.org/2024/sqlite-amalgamation-3450000.zip -o /tmp/s.zip
+          unzip -q -o -j /tmp/s.zip "*/sqlite3.c" "*/sqlite3.h" -d third_party/sqlite3/
+          curl -sL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o third_party/stb/stb_image.h
+          curl -sL https://raw.githubusercontent.com/nothings/stb/master/stb_image_write.h -o third_party/stb/stb_image_write.h
+          curl -sL https://raw.githubusercontent.com/nothings/stb/master/stb_image_resize2.h -o third_party/stb/stb_image_resize2.h
+
+      - name: Build
+        working-directory: payload
+        run: make
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ps5-ultimate-customizer
+          path: payload/ps5-ultimate-customizer.elf
