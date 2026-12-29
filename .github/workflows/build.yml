@@ -42,11 +42,10 @@ jobs:
         working-directory: payload
         run: |
           mkdir -p third_party/sqlite3 third_party/stb
-          curl -sL https://sqlite.org/2024/sqlite-amalgamation-3450000.zip -o /tmp/s.zip
+          curl -fsSL https://sqlite.org/2024/sqlite-amalgamation-3450000.zip -o /tmp/s.zip
           unzip -q -o -j /tmp/s.zip "*/sqlite3.c" "*/sqlite3.h" -d third_party/sqlite3/
-          curl -sL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o third_party/stb/stb_image.h
-          curl -sL https://raw.githubusercontent.com/nothings/stb/master/stb_image_write.h -o third_party/stb/stb_image_write.h
-          curl -sL https://raw.githubusercontent.com/nothings/stb/master/stb_image_resize2.h -o third_party/stb/stb_image_resize2.h
+          curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o third_party/stb/stb_image.h
+          curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image_write.h -o third_party/stb/stb_image_write.h
 
       - name: Build
         working-directory: payload
